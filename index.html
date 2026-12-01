@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supabase Guestbook</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 36rem; margin: 3rem auto; padding: 0 1rem; color: #1c1c1c; }
+  form { display: flex; gap: .5rem; margin: 1rem 0; }
+  input { flex: 1; padding: .5rem; font: inherit; }
+  button { padding: .5rem 1rem; font: inherit; cursor: pointer; }
+  ul { list-style: none; padding: 0; }
+  li { border-top: 1px solid #ddd; padding: .75rem 0; }
+  small { color: #666; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>Guestbook</h1>
+<p id="status">Signed out. Anyone can read, but you need to sign in to post.</p>
+
+<form id="login">
+  <input id="email" type="email" placeholder="you@example.com" required aria-label="Email">
+  <button>Send magic link</button>
+</form>
+
+<form id="post" hidden>
+  <input id="body" maxlength="280" placeholder="Say hi" required aria-label="Message">
+  <button>Post</button>
+  <button type="button" id="logout">Sign out</button>
+</form>
+
+<ul id="list"></ul>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+// Paste from Project Settings → API. The publishable/anon key is safe in the browser: RLS does the guarding.
+const supabase = createClient('https://YOUR-PROJECT.supabase.co', 'YOUR-PUBLISHABLE-KEY');
+
+const $ = (id) => document.getElementById(id);
+let me = null;
+
+function render(m) {
+  const li = document.createElement('li');
+  li.id = `m${m.id}`;
+  li.innerHTML = `<div></div><small></small>`;
+  li.querySelector('div').textContent = m.body;            // textContent: no XSS
+  li.querySelector('small').textContent = `${m.email} · ${new Date(m.created_at).toLocaleString()}`;
+  if (me && m.user_id === me.id) {
+    const del = document.createElement('button');
+    del.textContent = 'Delete';
+    del.onclick = () => supabase.from('messages').delete().eq('id', m.id);
+    li.append(' ', del);
+  }
+  return li;
+}
+
+async function load() {
+  const { data, error } = await supabase.from('messages')
+    .select('*').order('created_at', { ascending: false }).limit(50);
+  if (error) return alert(error.message);
+  $('list').replaceChildren(...data.map(render));
+}
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  me = session?.user ?? null;
+  $('login').hidden = !!me;
+  $('post').hidden = !me;
+  $('status').textContent = me ? `Signed in as ${me.email}` : 'Signed out. Anyone can read, but you need to sign in to post.';
+  load();
+});
+
+supabase.channel('messages')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' },
+      ({ new: m }) => $('list').prepend(render(m)))
+  .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' },
+      ({ old }) => $(`m${old.id}`)?.remove())
+  .subscribe();
+
+$('login').onsubmit = async (e) => {
+  e.preventDefault();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: $('email').value, options: { emailRedirectTo: location.href },
+  });
+  alert(error ? error.message : 'Check your inbox for the link.');
+};
+
+$('post').onsubmit = async (e) => {
+  e.preventDefault();
+  const { error } = await supabase.from('messages').insert({ body: $('body').value });
+  if (error) return alert(error.message);
+  $('body').value = '';
+};
+
+$('logout').onclick = () => supabase.auth.signOut();
+</script>
+</body>
+</html>
