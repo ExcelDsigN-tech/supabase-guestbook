@@ -9,6 +9,10 @@ create table public.messages (
 
 alter table public.messages enable row level security;
 
+-- Newer projects don't auto-grant new tables to the API roles. RLS still filters rows.
+grant select on public.messages to anon, authenticated;
+grant insert, delete on public.messages to authenticated;
+
 -- Anyone (even signed out) can read.
 create policy "read all" on public.messages
   for select using (true);
