@@ -1,5 +1,7 @@
 # A realtime guestbook with no backend: Supabase Auth, RLS and Realtime in ~100 lines
 
+**Live demo:** https://exceldsign-tech.github.io/supabase-guestbook/ · **Code:** https://github.com/ExcelDsigN-tech/supabase-guestbook
+
 I wanted to see how far I could get on Supabase with no server code at all. The result is a guestbook in one HTML file plus one SQL file. Anyone can read it, signed-in users can post and delete their own messages, and new posts show up in every open tab straight away.
 
 ## Setup (2 minutes)
