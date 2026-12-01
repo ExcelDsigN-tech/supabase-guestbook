@@ -2,7 +2,7 @@
 create table public.messages (
   id         bigint generated always as identity primary key,
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,
-  email      text not null default (auth.jwt() ->> 'email'),
+  name       text not null check (char_length(name) between 1 and 40),
   body       text not null check (char_length(body) between 1 and 280),
   created_at timestamptz not null default now()
 );

@@ -25,6 +25,7 @@
 </form>
 
 <form id="post" hidden>
+  <input id="name" maxlength="40" placeholder="Your name" required aria-label="Your name" style="flex: 0 0 8rem">
   <input id="body" maxlength="280" placeholder="Say hi" required aria-label="Message">
   <button>Post</button>
   <button type="button" id="logout">Sign out</button>
@@ -46,7 +47,7 @@ function render(m) {
   li.id = `m${m.id}`;
   li.innerHTML = `<div></div><small></small>`;
   li.querySelector('div').textContent = m.body;            // textContent: no XSS
-  li.querySelector('small').textContent = `${m.email} · ${new Date(m.created_at).toLocaleString()}`;
+  li.querySelector('small').textContent = `${m.name} · ${new Date(m.created_at).toLocaleString()}`;
   if (me && m.user_id === me.id) {
     const del = document.createElement('button');
     del.textContent = 'Delete';
@@ -92,10 +93,13 @@ $('login').onsubmit = async (e) => {
 
 $('post').onsubmit = async (e) => {
   e.preventDefault();
-  const { error } = await supabase.from('messages').insert({ body: $('body').value });
+  localStorage.name = $('name').value;
+  const { error } = await supabase.from('messages').insert({ name: $('name').value, body: $('body').value });
   if (error) return alert(error.message);
   $('body').value = '';
 };
+
+$('name').value = localStorage.name ?? '';
 
 $('logout').onclick = () => supabase.auth.signOut();
 </script>

@@ -26,10 +26,9 @@ The column defaults finish the job:
 
 ```sql
 user_id uuid not null default auth.uid(),
-email   text not null default (auth.jwt() ->> 'email'),
 ```
 
-So the insert from the browser is just `{ body }`. The server fills in the identity, and the client never gets to state it.
+So the insert from the browser is just `{ name, body }`. The server fills in *who* posted, and the client never gets to state it. `name` is only a display label the user picks.
 
 ## Validation lives in the schema
 
@@ -64,7 +63,7 @@ Realtime reads Postgres's logical replication stream and checks the `select` pol
 - **Delete did nothing and gave no error.** I wrote `onclick = () => supabase.from('messages').delete().eq('id', id)` without `await`. supabase-js query builders are lazy *thenables*: the HTTP request is only sent when something awaits them. Always `await` and check `error`.
 - **Realtime silently sends nothing** if you forget the `alter publication` line. The subscription still reports `SUBSCRIBED`.
 - **DELETE events only carry the primary key** (default replica identity). That's enough to remove the `<li>`, but don't expect `old.body`.
-- **Emails are public here.** I store the email so the demo has something to show next to each message. A real app should use a `profiles` table with a display name.
+- **My first version leaked emails.** I defaulted an `email` column from `auth.jwt() ->> 'email'` to show who posted. With `select using (true)`, every visitor could read every poster's address, both on the page and through the public API. RLS controls *rows*, not columns. I dropped the column and let users pick a display name instead.
 - **Render with `textContent`, not `innerHTML`.** RLS protects your data, but it does nothing to stop XSS.
 
 ## What's next
