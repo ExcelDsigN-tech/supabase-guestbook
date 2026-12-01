@@ -61,6 +61,7 @@ Realtime reads Postgres's logical replication stream and checks the `select` pol
 ## Gotchas I hit
 
 - **`permission denied for table messages` (42501)** even though the RLS policies exist. Newer Supabase projects don't grant tables created in SQL to the `anon`/`authenticated` roles, and Postgres checks those grants *before* RLS. The fix is an explicit `grant select ... to anon, authenticated`. RLS still decides which rows each role can touch.
+- **Delete did nothing and gave no error.** I wrote `onclick = () => supabase.from('messages').delete().eq('id', id)` without `await`. supabase-js query builders are lazy *thenables*: the HTTP request is only sent when something awaits them. Always `await` and check `error`.
 - **Realtime silently sends nothing** if you forget the `alter publication` line. The subscription still reports `SUBSCRIBED`.
 - **DELETE events only carry the primary key** (default replica identity). That's enough to remove the `<li>`, but don't expect `old.body`.
 - **Emails are public here.** I store the email so the demo has something to show next to each message. A real app should use a `profiles` table with a display name.

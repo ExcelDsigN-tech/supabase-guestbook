@@ -50,7 +50,11 @@ function render(m) {
   if (me && m.user_id === me.id) {
     const del = document.createElement('button');
     del.textContent = 'Delete';
-    del.onclick = () => supabase.from('messages').delete().eq('id', m.id);
+    del.onclick = async () => {
+      // Query builders are lazy: nothing is sent until you await (or .then) them.
+      const { error } = await supabase.from('messages').delete().eq('id', m.id);
+      if (error) alert(error.message);
+    };
     li.append(' ', del);
   }
   return li;
